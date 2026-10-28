@@ -21,7 +21,9 @@ namespace ExpandedTribalsXenotype
             Settings = GetSettings<ExpandedTribalsXenotypeSettings>();
 
             var harmony = new Harmony("DanZinagri.ExpandedTribalsXenotype");
-            harmony.PatchAll();
+            // The assembly is passed explicitly: on .NET 10 (1.7) the parameterless PatchAll() reads the calling
+            // assembly off the stack, which breaks when the JIT inlines the call (Harmony issue #395).
+            harmony.PatchAll(Assembly.GetExecutingAssembly());
         }
 
         public override string SettingsCategory() => "ExpandedTribalsXenotypeTitle".Translate();
