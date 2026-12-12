@@ -2,6 +2,7 @@
 using RimWorld;
 using RimWorld.Planet;
 using RimWorld.QuestGen;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -360,6 +361,58 @@ namespace ExpandedTribalsXenotype
                 typeof(Patch_TribalGatheringWildmanSpawn),
                 nameof(SpawnOrPrompt));
 
+        // Progression: Core swaps the same GenSpawn.Spawn call for its own accept/reject
+        // message box. Whichever transpiler sees the call first takes it and the other
+        // finds nothing, so load order used to pick the winner. Priority.First makes this
+        // one run first wherever the two mods sit; SpawnWithoutPrompt hands the spawn on
+        // to Core when the letter is switched off here.
+        private static bool coreSpawnResolved;
+
+        private static Func<Thing, IntVec3, Map, WipeMode, Thing> coreSpawn;
+
+        private static Func<Thing, IntVec3, Map, WipeMode, Thing> CoreSpawn
+        {
+            get
+            {
+                if (!coreSpawnResolved)
+                {
+                    coreSpawnResolved = true;
+                    try
+                    {
+                        MethodInfo method = GenTypes.GetTypeInAnyAssembly("ProgressionCore.GatheringJoinerPrompt")
+                            ?.GetMethod(
+                                "SpawnJoiner",
+                                BindingFlags.Public | BindingFlags.Static,
+                                null,
+                                new[] { typeof(Thing), typeof(IntVec3), typeof(Map), typeof(WipeMode) },
+                                null);
+                        if (method != null && method.ReturnType == typeof(Thing))
+                        {
+                            coreSpawn = (Func<Thing, IntVec3, Map, WipeMode, Thing>)Delegate.CreateDelegate(
+                                typeof(Func<Thing, IntVec3, Map, WipeMode, Thing>), method);
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Warning("[ExpandedTribalsXenotype] Found Progression: Core's gathering joiner prompt but couldn't bind to it; " +
+                                    "its prompt won't show while this mod's letter is off. " + e.Message);
+                    }
+                }
+                return coreSpawn;
+            }
+        }
+
+        // The no-letter path: Progression: Core's own prompt-or-spawn if that mod is
+        // loaded (it checks its own setting), plain spawn otherwise.
+        private static Thing SpawnWithoutPrompt(Thing newThing, IntVec3 loc, Map map, WipeMode wipeMode)
+        {
+            Func<Thing, IntVec3, Map, WipeMode, Thing> core = CoreSpawn;
+            return core != null
+                ? core(newThing, loc, map, wipeMode)
+                : GenSpawn.Spawn(newThing, loc, map, wipeMode);
+        }
+
+        [HarmonyPriority(Priority.First)]
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             bool replaced = false;
@@ -381,7 +434,7 @@ namespace ExpandedTribalsXenotype
             if (!replaced)
             {
                 Log.Error("[ExpandedTribalsXenotype] Couldn't find the GenSpawn.Spawn call in RitualOutcomeEffectWorker_TribalGathering.Apply. " +
-                          "VFE Tribals probably changed; the accept/reject prompt is disabled and wild men will just show up as normal.");
+                          "VFE Tribals changed, or another mod replaced the call first; the accept/reject letter is disabled.");
             }
         }
 
@@ -393,11 +446,14 @@ namespace ExpandedTribalsXenotype
         {
             Pawn pawn = newThing as Pawn;
 
-            if (ExpandedTribalsXenotypeMod.Settings?.enableWildManJoinPrompt != true ||
-                pawn == null ||
-                map == null)
+            if (pawn == null || map == null)
             {
                 return GenSpawn.Spawn(newThing, loc, map, wipeMode);
+            }
+
+            if (ExpandedTribalsXenotypeMod.Settings?.enableWildManJoinPrompt != true)
+            {
+                return SpawnWithoutPrompt(newThing, loc, map, wipeMode);
             }
 
             // The pawn is held unspawned until the player answers, so it needs to live in
