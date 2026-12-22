@@ -15,20 +15,20 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
-      <HintPath>E:\SteamLibrary\steamapps\common\RimWorld\Assembly-CSharp.dll</HintPath>
+      <HintPath>D:\SteamLibrary\steamapps\common\RimWorld\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityStubs">
-      <HintPath>E:\SteamLibrary\steamapps\common\RimWorld\UnityStubs.dll</HintPath>
+      <HintPath>D:\SteamLibrary\steamapps\common\RimWorld\UnityStubs.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="0Harmony">
-      <HintPath>E:\SteamLibrary\steamapps\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll</HintPath>
+      <HintPath>D:\SteamLibrary\steamapps\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <!-- VFE Tribals has no 1.7 build yet; its 1.6 assembly loads through the game's compatibility layer. -->
     <Reference Include="VFETribals">
-      <HintPath>E:\SteamLibrary\steamapps\workshop\content\294100\3079786283\1.6\Assemblies\VFETribals.dll</HintPath>
+      <HintPath>D:\SteamLibrary\steamapps\workshop\content\294100\3079786283\1.6\Assemblies\VFETribals.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
